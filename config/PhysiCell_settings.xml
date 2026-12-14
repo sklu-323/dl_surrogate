@@ -1,0 +1,1526 @@
+<PhysiCell_settings version="devel-version">
+
+    <cell_rules>
+        <rulesets>
+            <ruleset protocol="CBHG" version="3.0" format="csv" enabled="false">
+                <folder>config</folder>
+                <filename>rules.csv</filename>
+            </ruleset>
+        </rulesets>
+    </cell_rules>
+
+    <domain>
+        <x_min>-400.0</x_min>
+        <x_max>400.0</x_max>
+        <y_min>-400.0</y_min>
+        <y_max>400.0</y_max>
+        <z_min>-400.0</z_min>
+        <z_max>400.0</z_max>
+        <dx>20</dx>
+        <dy>20</dy>
+        <dz>20</dz>
+        <use_2D>false</use_2D>
+    </domain>
+
+    <overall>
+        <max_time units="min">14400.0</max_time>
+        <time_units>min</time_units>
+        <space_units>micron</space_units>
+        <dt_diffusion units="min">0.01</dt_diffusion>
+        <dt_mechanics units="min">0.1</dt_mechanics>
+        <dt_phenotype units="min">6</dt_phenotype>
+    </overall>
+
+    <parallel>
+        <omp_num_threads>32</omp_num_threads>
+    </parallel>
+
+    <save>
+        <folder>output</folder>
+        <full_data>
+            <interval units="min">180.0</interval>
+            <enable>true</enable>
+        </full_data>
+        <SVG>
+            <interval units="min">180.0</interval>
+            <enable>false</enable>
+            <plot_substrate enabled="false" limits="true">
+                <substrate>oxygen</substrate>
+                <min_conc />
+                <max_conc />
+                <colormap />
+            </plot_substrate>
+        </SVG>
+        <legacy_data>
+            <enable>false</enable>
+        </legacy_data>
+    </save>
+
+    <options>
+        <legacy_random_points_on_sphere_in_divide>false</legacy_random_points_on_sphere_in_divide>
+        <virtual_wall_at_domain_edge>true</virtual_wall_at_domain_edge>
+        <disable_automated_spring_adhesions>true</disable_automated_spring_adhesions>
+        <random_seed>0</random_seed>
+    </options>
+
+    <microenvironment_setup>
+        <!-- Boundary-only Dirichlet (stabilized): all 6 faces fixed at 160 mmHg —
+             atmospheric O2 partial pressure (21% x ~760 mmHg), the standard
+             reference value for aqueous culture medium equilibrated with room/
+             incubator air. Previously bumped to 200 for "extra margin," but 160
+             is the more physically defensible number: it's the actual
+             equilibrium value for this scenario, not an arbitrary buffer above
+             it — reverted on that basis. This is the ONLY place oxygen's
+             boundary condition is set — setup_microenvironment() in
+             cancer_immune_3D.cpp no longer adds/removes per-voxel Dirichlet
+             nodes at runtime; the interior is free-diffusing from t=0. -->
+        <variable name="oxygen" units="dimensionless" ID="0">
+            <physical_parameter_set>
+                <diffusion_coefficient units="micron^2/min">100000</diffusion_coefficient>
+                <decay_rate units="1/min">0.1</decay_rate>
+            </physical_parameter_set>
+            <initial_condition units="mmHg">160</initial_condition>
+            <Dirichlet_boundary_condition units="mmHg" enabled="True">160</Dirichlet_boundary_condition>
+            <Dirichlet_options>
+                <boundary_value ID="xmin" enabled="True">160</boundary_value>
+                <boundary_value ID="xmax" enabled="True">160</boundary_value>
+                <boundary_value ID="ymin" enabled="True">160</boundary_value>
+                <boundary_value ID="ymax" enabled="True">160</boundary_value>
+                <boundary_value ID="zmin" enabled="True">160</boundary_value>
+                <boundary_value ID="zmax" enabled="True">160</boundary_value>
+            </Dirichlet_options>
+        </variable>
+        <!-- csf1 decay_rate 0.01 -> 0.1 (settings-16): range sqrt(D/decay) 316 -> 100 micron.
+             CSF-1 now steers M2/TAM (see *_csf1_motility_weight). Dead cells make no
+             CSF-1, but at a 316 micron range it floods the empty necrotic core almost
+             to rim levels, so once macrophages leave the core, CSF-1 pulls them back
+             ~50-70 micron into dead tissue (predicted settling r~235 vs ~295 at 100
+             micron, day-8.75 layout). Only macrophage motility reads CSF-1 now
+             (w_m2_csf1 = w_tam_csf1 = 0). If macrophages are later seeded OUTSIDE
+             the spheroid, re-check M0 recruitment reach at this shorter range. -->
+        <variable name="csf1" units="dimensionless" ID="1">
+            <physical_parameter_set>
+                <diffusion_coefficient units="micron^2/min">1000</diffusion_coefficient>
+                <decay_rate units="1/min">0.1</decay_rate>
+            </physical_parameter_set>
+            <initial_condition units="dimensionless">0</initial_condition>
+            <Dirichlet_boundary_condition units="dimensionless" enabled="False">0</Dirichlet_boundary_condition>
+            <Dirichlet_options>
+                <boundary_value ID="xmin" enabled="False">0</boundary_value>
+                <boundary_value ID="xmax" enabled="False">0</boundary_value>
+                <boundary_value ID="ymin" enabled="False">0</boundary_value>
+                <boundary_value ID="ymax" enabled="False">0</boundary_value>
+                <boundary_value ID="zmin" enabled="False">0</boundary_value>
+                <boundary_value ID="zmax" enabled="False">0</boundary_value>
+            </Dirichlet_options>
+        </variable>
+        <variable name="damps" units="dimensionless" ID="2">
+            <physical_parameter_set>
+                <diffusion_coefficient units="micron^2/min">500</diffusion_coefficient>
+                <decay_rate units="1/min">0.01</decay_rate>
+            </physical_parameter_set>
+            <initial_condition units="dimensionless">0</initial_condition>
+            <Dirichlet_boundary_condition units="dimensionless" enabled="False">0</Dirichlet_boundary_condition>
+            <Dirichlet_options>
+                <boundary_value ID="xmin" enabled="False">0</boundary_value>
+                <boundary_value ID="xmax" enabled="False">0</boundary_value>
+                <boundary_value ID="ymin" enabled="False">0</boundary_value>
+                <boundary_value ID="ymax" enabled="False">0</boundary_value>
+                <boundary_value ID="zmin" enabled="False">0</boundary_value>
+                <boundary_value ID="zmax" enabled="False">0</boundary_value>
+            </Dirichlet_options>
+        </variable>
+        <variable name="pro_tumoral" units="dimensionless" ID="3">
+            <physical_parameter_set>
+                <diffusion_coefficient units="micron^2/min">500</diffusion_coefficient>
+                <decay_rate units="1/min">0.01</decay_rate>
+            </physical_parameter_set>
+            <initial_condition units="dimensionless">0</initial_condition>
+            <Dirichlet_boundary_condition units="dimensionless" enabled="False">0</Dirichlet_boundary_condition>
+            <Dirichlet_options>
+                <boundary_value ID="xmin" enabled="False">0</boundary_value>
+                <boundary_value ID="xmax" enabled="False">0</boundary_value>
+                <boundary_value ID="ymin" enabled="False">0</boundary_value>
+                <boundary_value ID="ymax" enabled="False">0</boundary_value>
+                <boundary_value ID="zmin" enabled="False">0</boundary_value>
+                <boundary_value ID="zmax" enabled="False">0</boundary_value>
+            </Dirichlet_options>
+        </variable>
+        <!-- ECM substrate — structural matrix density field, not a diffusible
+             chemical signal. diffusion_coefficient = 0 keeps it spatially
+             immobile (matrix does not diffuse); decay_rate = 0 because ALL
+             degradation is explicit and macrophage-mediated: local "mmp"
+             concentration drives local ecm degradation via
+             update_ecm_degradation(), called once per diffusion step in
+             main.cpp. There is no homeostatic regeneration and no
+             non-macrophage (e.g. cancer-cell) degradation pathway in this
+             iteration — cancer cells only ever read this field (for
+             mesenchymal migration speed in cancer_motility); they never
+             write to it. -->
+        <variable name="ecm" units="dimensionless" ID="5">
+            <physical_parameter_set>
+                <diffusion_coefficient units="micron^2/min">0</diffusion_coefficient>
+                <decay_rate units="1/min">0</decay_rate>
+            </physical_parameter_set>
+            <initial_condition units="dimensionless">1.0</initial_condition>
+            <Dirichlet_boundary_condition units="dimensionless" enabled="False">1.0</Dirichlet_boundary_condition>
+            <Dirichlet_options>
+                <boundary_value ID="xmin" enabled="False">1.0</boundary_value>
+                <boundary_value ID="xmax" enabled="False">1.0</boundary_value>
+                <boundary_value ID="ymin" enabled="False">1.0</boundary_value>
+                <boundary_value ID="ymax" enabled="False">1.0</boundary_value>
+                <boundary_value ID="zmin" enabled="False">1.0</boundary_value>
+                <boundary_value ID="zmax" enabled="False">1.0</boundary_value>
+            </Dirichlet_options>
+        </variable>
+        <!-- MMP substrate — diffusible enzyme proxy (MMP2/MMP9 aggregate).
+             Secreted by macrophages only (constitutively at a low level by
+             M0, dynamically and more strongly by activated macrophages,
+             scaled toward the M2/TAM-dominant state — see
+             macro_update_phenotype() in macrophage.cpp). Ordinary
+             diffusion + linear decay, like csf1/pro_tumoral. Its local
+             concentration is read every diffusion step by
+             update_ecm_degradation() in cancer_immune_3D.cpp to set the
+             local ecm degradation rate — it is the sole mechanism by which
+             ecm is degraded in this iteration. -->
+        <!-- decay_rate: this run had it at 0.0125 — lower than even the
+             original 0.02, let alone the fix (0.15). Confirmed directly in
+             this Day-22.6 data: ecm still reads exactly at its residual
+             floor (0.05) across the entire domain. Reapplying the same fix:
+             shrinks individual-source reach to compensate for the
+             macrophage population (67,053 activated, most M2/TAM) having
+             grown far past the scale the original MMP calibration assumed. -->
+        <variable name="mmp" units="dimensionless" ID="6">
+            <physical_parameter_set>
+                <diffusion_coefficient units="micron^2/min">100</diffusion_coefficient>
+                <decay_rate units="1/min">0.15</decay_rate>
+            </physical_parameter_set>
+            <initial_condition units="dimensionless">0</initial_condition>
+            <Dirichlet_boundary_condition units="dimensionless" enabled="False">0</Dirichlet_boundary_condition>
+            <Dirichlet_options>
+                <boundary_value ID="xmin" enabled="False">0</boundary_value>
+                <boundary_value ID="xmax" enabled="False">0</boundary_value>
+                <boundary_value ID="ymin" enabled="False">0</boundary_value>
+                <boundary_value ID="ymax" enabled="False">0</boundary_value>
+                <boundary_value ID="zmin" enabled="False">0</boundary_value>
+                <boundary_value ID="zmax" enabled="False">0</boundary_value>
+            </Dirichlet_options>
+        </variable>
+        <options>
+            <calculate_gradients>true</calculate_gradients>
+            <track_internalized_substrates_in_each_agent>false</track_internalized_substrates_in_each_agent>
+            <initial_condition type="matlab" enabled="false">
+                <filename>./config/initial.mat</filename>
+            </initial_condition>
+            <dirichlet_nodes type="matlab" enabled="false">
+                <filename>./config/dirichlet.mat</filename>
+            </dirichlet_nodes>
+        </options>
+    </microenvironment_setup>
+
+    <cell_definitions>
+        <cell_definition name="cancer cell" ID="0">
+            <phenotype>
+                <cycle code="5" name="live">
+                    <phase_transition_rates units="1/min">
+                        <!-- NOTE: this <rate> is now COSMETIC for this cell type as of the
+                             cancer_base_proliferation_rate refactor (see cancer_immune_3D.cpp,
+                             update_cancer_phenotype()). It still sets the very-first-instant
+                             rate before update_phenotype first runs, but is overwritten on
+                             every call after that by the user_parameters value below. Kept
+                             here (and roughly in sync) for readability, not because it's read. -->
+                        <!-- <rate start_index="0" end_index="0" fixed_duration="false">0.002</rate> -->
+                        <!-- THIS IS WHAT I WAS USING -->
+                        <!-- <rate start_index="0" end_index="0" fixed_duration="false">0.001</rate> -->
+                        <!-- THIS IS WHAT I WAS USING -->
+                        <!-- <rate start_index="0" end_index="0" fixed_duration="false">0.00072</rate> -->
+                        <!-- Value below now matches cancer_base_proliferation_rate (frozen,
+                             not swept; see parameters.yaml's note on that parameter and the
+                             README for the full derivation): 0.000373 /min, from fitting
+                             exponential growth to Danza et al. 2012's (PMC3433043) LNCaP
+                             normoxia growth curve (0-120h window), divided by
+                             cancer_o2_proliferation_normoxic_fraction (0.75) since this rate
+                             represents the TENT'S PEAK, not the normoxic value directly. -->
+                        <rate start_index="0" end_index="0" fixed_duration="false">0.000373</rate>
+                        <!-- <rate start_index="0" end_index="0" fixed_duration="false">0.0004</rate> -->
+                        <!-- <rate start_index="0" end_index="0" fixed_duration="false">0.0002</rate> -->
+                        <!-- <rate start_index="0" end_index="0" fixed_duration="false">0.0</rate> -->
+                    </phase_transition_rates>
+                    <standard_asymmetric_division enabled="False">
+                        <asymmetric_division_probability name="cancer cell" units="dimensionless">1.0</asymmetric_division_probability>
+                        <asymmetric_division_probability name="macrophage" units="dimensionless">1.0</asymmetric_division_probability>
+                    </standard_asymmetric_division>
+                </cycle>
+                <death>
+                    <model code="100" name="apoptosis">
+                        <!-- NOTE: this <death_rate> is now COSMETIC for this cell type as of
+                             the cancer_base_apoptosis_rate refactor (see cancer_immune_3D.cpp,
+                             update_cancer_phenotype()) — the epithelial-state apoptosis reset
+                             now reads the user_parameters value below instead. Kept in sync
+                             (both 0.0) for readability. -->
+                        <death_rate units="1/min">0</death_rate>
+                        <!-- <death_rate units="1/min">5.31667e-05</death_rate> -->
+                        <phase_durations units="min">
+                            <duration index="0" fixed_duration="true">516</duration>
+                        </phase_durations>
+                        <parameters>
+                            <unlysed_fluid_change_rate units="1/min">0.05</unlysed_fluid_change_rate>
+                            <lysed_fluid_change_rate units="1/min">0</lysed_fluid_change_rate>
+                            <cytoplasmic_biomass_change_rate units="1/min">1.66667e-02</cytoplasmic_biomass_change_rate>
+                            <nuclear_biomass_change_rate units="1/min">5.83333e-03</nuclear_biomass_change_rate>
+                            <calcification_rate units="1/min">0</calcification_rate>
+                            <relative_rupture_volume units="dimensionless">2.0</relative_rupture_volume>
+                        </parameters>
+                    </model>
+                    <model code="101" name="necrosis">
+                        <death_rate units="1/min">0.0</death_rate>
+                        <phase_durations units="min">
+                            <duration index="0" fixed_duration="true">0</duration>
+                            <duration index="1" fixed_duration="true">86400</duration>
+                        </phase_durations>
+                        <parameters>
+                            <unlysed_fluid_change_rate units="1/min">1.11667e-2</unlysed_fluid_change_rate>
+                            <lysed_fluid_change_rate units="1/min">8.33333e-4</lysed_fluid_change_rate>
+                            <cytoplasmic_biomass_change_rate units="1/min">5.33333e-5</cytoplasmic_biomass_change_rate>
+                            <nuclear_biomass_change_rate units="1/min">2.16667e-3</nuclear_biomass_change_rate>
+                            <calcification_rate units="1/min">0</calcification_rate>
+                            <relative_rupture_volume units="dimensionless">2.0</relative_rupture_volume>
+                        </parameters>
+                    </model>
+                </death>
+                <volume>
+                    <total units="micron^3">2494</total>
+                    <fluid_fraction units="dimensionless">0.75</fluid_fraction>
+                    <nuclear units="micron^3">540</nuclear>
+                    <fluid_change_rate units="1/min">0.05</fluid_change_rate>
+                    <cytoplasmic_biomass_change_rate units="1/min">0.0045</cytoplasmic_biomass_change_rate>
+                    <nuclear_biomass_change_rate units="1/min">0.0055</nuclear_biomass_change_rate>
+                    <calcified_fraction units="dimensionless">0</calcified_fraction>
+                    <calcification_rate units="1/min">0</calcification_rate>
+                    <relative_rupture_volume units="dimensionless">2.0</relative_rupture_volume>
+                </volume>
+                <mechanics>
+                    <cell_cell_adhesion_strength units="micron/min">1.5</cell_cell_adhesion_strength>
+                    <cell_cell_repulsion_strength units="micron/min">10.0</cell_cell_repulsion_strength>
+                    <relative_maximum_adhesion_distance units="dimensionless">1.25</relative_maximum_adhesion_distance>
+                    <cell_adhesion_affinities>
+                        <cell_adhesion_affinity name="cancer cell">1.0</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="macrophage">1.0</cell_adhesion_affinity>
+                    </cell_adhesion_affinities>
+                    <options>
+                        <set_relative_equilibrium_distance enabled="false" units="dimensionless">1.8</set_relative_equilibrium_distance>
+                        <set_absolute_equilibrium_distance enabled="false" units="micron">15.12</set_absolute_equilibrium_distance>
+                    </options>
+                    <attachment_elastic_constant units="1/min">0.01</attachment_elastic_constant>
+                    <attachment_rate units="1/min">0.0</attachment_rate>
+                    <detachment_rate units="1/min">0.0</detachment_rate>
+                    <maximum_number_of_attachments>12</maximum_number_of_attachments>
+                </mechanics>
+                <motility>
+                    <speed units="micron/min">0.0</speed>
+                    <persistence_time units="min">5</persistence_time>
+                    <migration_bias units="dimensionless">0.5</migration_bias>
+                    <options>
+                        <enabled>true</enabled>
+                        <use_2D>false</use_2D>
+                        <chemotaxis>
+                            <enabled>false</enabled>
+                            <substrate>oxygen</substrate>
+                            <direction>1</direction>
+                        </chemotaxis>
+                        <advanced_chemotaxis>
+                            <enabled>false</enabled>
+                            <normalize_each_gradient>false</normalize_each_gradient>
+                            <chemotactic_sensitivities>
+                                <chemotactic_sensitivity substrate="oxygen">0.0</chemotactic_sensitivity>
+                                <chemotactic_sensitivity substrate="csf1">0.0</chemotactic_sensitivity>
+                                <chemotactic_sensitivity substrate="damps">0.0</chemotactic_sensitivity>
+                                <chemotactic_sensitivity substrate="pro_tumoral">0.0</chemotactic_sensitivity>
+                                <chemotactic_sensitivity substrate="ecm">0.0</chemotactic_sensitivity>
+                                <chemotactic_sensitivity substrate="mmp">0.0</chemotactic_sensitivity>
+                            </chemotactic_sensitivities>
+                        </advanced_chemotaxis>
+                    </options>
+                </motility>
+                <secretion>
+                    <substrate name="oxygen">
+                        <secretion_rate units="1/min">0</secretion_rate>
+                        <secretion_target units="substrate density">1</secretion_target>
+                        <!-- uptake_rate reassessed twice: first theoretically (extinction audit),
+                             then empirically against actual run data (mass-EMT audit).
+                             Steady-state core O2 in a uniformly-consuming sphere of radius R
+                             with Dirichlet boundary C0: C(0) = C0*(R/L)/sinh(R/L), L=sqrt(D/uptake).
+                             My original recommendation (10, R~450 micron, C0=160) predicted core
+                             O2 ~17 mmHg. Actual 12.5-day run data at uptake=20 measured core O2
+                             ~5.2-5.8 mmHg over an ~880 micron span — the idealized formula at
+                             uptake=20, R~440 (half that measured span) predicts ~3.9 mmHg, a
+                             reasonable order-of-magnitude match given it's a continuum
+                             approximation of a discrete, no-longer-perfectly-spherical tumor.
+                             Kept at 20 on that empirical basis — it reproduces a real, observed
+                             gradient better than the theoretical value did.
+                             CAUTION if raising further: the same formula is steeply nonlinear
+                             here — at R~440, predicted core O2 is ~3.9 (uptake=20), ~1.2
+                             (uptake=30), ~0.4 (uptake=40), ~0.07 (uptake=60). uptake=50 is what
+                             caused total population extinction in an earlier audit (unbounded
+                             Dirichlet-node removal compounding an already-anoxic core); that
+                             specific compounding mechanism is now fixed (boundary-only Dirichlet,
+                             no per-cell removal), so a severe core alone should no longer cascade
+                             into total extinction the way it did — but a fully anoxic core is
+                             still a fully anoxic core, and it will still drive local necrosis at
+                             the (now-default) o2_necrosis_threshold=5/o2_necrosis_max=2.5 mmHg.
+                             Worth watching if pushed materially past 20-30. -->
+                        <uptake_rate units="1/min">25</uptake_rate>
+                        <!-- prior values tried, in this order: 100, 75, 100, 50, 25, 24, 10 -->
+                        <net_export_rate units="total substrate/min">0</net_export_rate>
+                    </substrate>
+                    <substrate name="csf1">
+                        <secretion_rate units="1/min">100</secretion_rate>
+                        <secretion_target units="substrate density">0</secretion_target>
+                        <uptake_rate units="1/min">0</uptake_rate>
+                        <net_export_rate units="total substrate/min">0</net_export_rate>
+                    </substrate>
+                    <substrate name="damps">
+                        <secretion_rate units="1/min">100</secretion_rate>
+                        <secretion_target units="substrate density">0</secretion_target>
+                        <uptake_rate units="1/min">0</uptake_rate>
+                        <net_export_rate units="total substrate/min">0</net_export_rate>
+                    </substrate>
+                    <substrate name="pro_tumoral">
+                        <secretion_rate units="1/min">100</secretion_rate>
+                        <secretion_target units="substrate density">0</secretion_target>
+                        <uptake_rate units="1/min">0</uptake_rate>
+                        <net_export_rate units="total substrate/min">0</net_export_rate>
+                    </substrate>
+                    <substrate name="ecm">
+                        <!-- secretion_rate/target/uptake_rate all 0 for every cell type:
+                             no cell secretes or directly consumes ecm. All degradation is
+                             indirect, via the mmp substrate below, applied at the voxel
+                             level by update_ecm_degradation() in cancer_immune_3D.cpp. -->
+                        <secretion_rate units="1/min">0</secretion_rate>
+                        <secretion_target units="substrate density">0</secretion_target>
+                        <uptake_rate units="1/min">0</uptake_rate>
+                        <net_export_rate units="total substrate/min">0</net_export_rate>
+                    </substrate>
+                    <substrate name="mmp">
+                        <!-- cancer cells neither secrete nor consume mmp in this iteration -->
+                        <secretion_rate units="1/min">0</secretion_rate>
+                        <secretion_target units="substrate density">0</secretion_target>
+                        <uptake_rate units="1/min">0</uptake_rate>
+                        <net_export_rate units="total substrate/min">0</net_export_rate>
+                    </substrate>
+                </secretion>
+                <cell_interactions>
+                    <apoptotic_phagocytosis_rate units="1/min">0.0</apoptotic_phagocytosis_rate>
+                    <necrotic_phagocytosis_rate units="1/min">0.0</necrotic_phagocytosis_rate>
+                    <other_dead_phagocytosis_rate units="1/min">0.0</other_dead_phagocytosis_rate>
+                    <live_phagocytosis_rates>
+                        <phagocytosis_rate name="cancer cell" units="1/min">0.0</phagocytosis_rate>
+                        <phagocytosis_rate name="macrophage" units="1/min">0.0</phagocytosis_rate>
+                    </live_phagocytosis_rates>
+                    <attack_rates>
+                        <attack_rate name="cancer cell" units="1/min">0.0</attack_rate>
+                        <attack_rate name="macrophage" units="1/min">0.0</attack_rate>
+                    </attack_rates>
+                    <attack_damage_rate units="1/min">0.0</attack_damage_rate>
+                    <attack_duration units="min">0.0</attack_duration>
+                    <fusion_rates>
+                        <fusion_rate name="cancer cell" units="1/min">0.0</fusion_rate>
+                        <fusion_rate name="macrophage" units="1/min">0.0</fusion_rate>
+                    </fusion_rates>
+                </cell_interactions>
+                <cell_transformations>
+                    <transformation_rates>
+                        <transformation_rate name="cancer cell" units="1/min">0.0</transformation_rate>
+                        <transformation_rate name="macrophage" units="1/min">0.0</transformation_rate>
+                    </transformation_rates>
+                </cell_transformations>
+                <cell_integrity>
+                    <damage_rate units="1/min">0.0</damage_rate>
+                    <damage_repair_rate units="1/min">0.0</damage_repair_rate>
+                </cell_integrity>
+            </phenotype>
+            <custom_data>
+                <elastic_coefficient conserved="false" units="1/min" description="">1.0</elastic_coefficient>
+                <max_attachment_distance conserved="false" units="micron" description="">0.0</max_attachment_distance>
+                <min_attachment_distance conserved="false" units="micron" description="">0.0</min_attachment_distance>
+                <cyto_r conserved="false" units="dimensionless" description="">0.0</cyto_r>
+                <cyto_g conserved="false" units="dimensionless" description="">0.0</cyto_g>
+                <cyto_b conserved="false" units="dimensionless" description="">0.0</cyto_b>
+                <nuc_r conserved="false" units="dimensionless" description="">0.0</nuc_r>
+                <nuc_g conserved="false" units="dimensionless" description="">0.0</nuc_g>
+                <nuc_b conserved="false" units="dimensionless" description="">0.0</nuc_b>
+
+                <!-- m0 activation info (not applicable to any other cell type other than m0) -->
+                <m1_commit_score conserved="false" units="dimensionless" description="">0</m1_commit_score>
+                <m2_commit_score conserved="false" units="dimensionless" description="">0</m2_commit_score>
+
+                <!-- polarization info -->
+                <m1_polarization conserved="false" units="dimensionless" description="">0</m1_polarization>
+                <m2_polarization conserved="false" units="dimensionless" description="">0</m2_polarization>
+                <tam_polarization conserved="false" units="dimensionless" description="">0</tam_polarization>
+
+                <!-- EMT state — cancer cell only. emt_score in [0,1] tracks progression
+                     toward mesenchymal commitment (Snail/ZEB1 axis). is_mesenchymal is a
+                     derived 0/1 flag written each phenotype update, read by macro_cell_rule
+                     to gate M1 contact-killing resistance. emt_time_in_mesenchymal tracks
+                     dwell time for the stochastic MET-reversion clock. -->
+                <emt_score conserved="false" units="dimensionless" description="">0</emt_score>
+                <is_mesenchymal conserved="false" units="dimensionless" description="">0</is_mesenchymal>
+                <emt_time_in_mesenchymal conserved="false" units="min" description="">0</emt_time_in_mesenchymal>
+
+                <!-- Clonal proliferation heterogeneity — cancer cell only. Sampled
+                     once per cell in setup_tissue() from
+                     [cancer_proliferation_multiplier_min, ..._max] and multiplied
+                     into the O2/EMT-gated proliferation rate in
+                     update_cancer_phenotype(). Not touched anywhere else: PhysiCell
+                     copies custom_data from mother to daughter automatically on
+                     division, so a fast-dividing founder cell produces a lineage of
+                     fast daughters with no extra code — that persistence (as opposed
+                     to independently-random per-division timing, which averages out
+                     across the population) is what lets a clone actually outgrow its
+                     neighbors into a lasting bulge. default=1.0 preserves the
+                     originally-calibrated population-mean growth rate; only the
+                     cell-to-cell spread changes. -->
+                <proliferation_multiplier conserved="false" units="dimensionless" description="">1.0</proliferation_multiplier>
+            </custom_data>
+            <initial_parameter_distributions enabled="false">
+          </initial_parameter_distributions>
+        </cell_definition>
+
+        <cell_definition name="m0" ID="1">
+            <phenotype>
+                <cycle code="5" name="live">
+                    <phase_transition_rates units="1/min">
+                        <rate start_index="0" end_index="0" fixed_duration="true">0.0</rate>
+                    </phase_transition_rates>
+                    <standard_asymmetric_division enabled="False">
+                        <asymmetric_division_probability name="cancer cell" units="dimensionless">0</asymmetric_division_probability>
+                        <asymmetric_division_probability name="macrophage" units="dimensionless">0</asymmetric_division_probability>
+                    </standard_asymmetric_division>
+                </cycle>
+                <death>
+                    <model code="100" name="apoptosis">
+                        <!-- Baseline macrophage turnover, the same everywhere: 1e-4 per min
+                             = mean lifetime 10000 min, about 7 days. PhysiCell rolls this
+                             itself every phenotype step. The corpse is removed after the
+                             516 min phase below. -->
+                        <death_rate units="1/min">1.0e-4</death_rate>
+                        <phase_durations units="min">
+                            <duration index="0" fixed_duration="true">516</duration>
+                        </phase_durations>
+                        <parameters>
+                            <unlysed_fluid_change_rate units="1/min">0.05</unlysed_fluid_change_rate>
+                            <lysed_fluid_change_rate units="1/min">0</lysed_fluid_change_rate>
+                            <cytoplasmic_biomass_change_rate units="1/min">1.66667e-02</cytoplasmic_biomass_change_rate>
+                            <nuclear_biomass_change_rate units="1/min">5.83333e-03</nuclear_biomass_change_rate>
+                            <calcification_rate units="1/min">0</calcification_rate>
+                            <relative_rupture_volume units="dimensionless">2.0</relative_rupture_volume>
+                        </parameters>
+                    </model>
+                    <model code="101" name="necrosis">
+                        <!-- MAXIMUM necrosis rate, reached only in fully dead tissue.
+                             macrophage_update_death_rates() in macrophage.cpp multiplies
+                             it by (1 - f_live)^2, f_live = live fraction of the cancer cells
+                             in the macrophage's own 30 micron mechanics voxel (1 when there
+                             are none). Result: about 0 outside the tumor and in the viable
+                             band, about 0.4 x max at the live/dead margin, 1 x max in the
+                             necrotic core, where baseline + max gives a mean lifetime of
+                             about 1260 min (0.9 day). Dead-tissue turnover is what stops the
+                             first cohort from being left behind as the necrotic front
+                             advances. -->
+                        <death_rate units="1/min">6.944e-4</death_rate>
+                        <phase_durations units="min">
+                            <duration index="0" fixed_duration="true">0</duration>
+                            <!-- Keep this equal to the cancer cell value. In PhysiCell the death
+                                 MODEL objects (and so their phase durations) are shared by every
+                                 cell definition; the last definition parsed wins for all of them.
+                                 Shortening it here also shortens it for dead cancer cells, which
+                                 then vanish and empty the necrotic core. A dead macrophage therefore
+                                 stays as a corpse for the same 60 days as a dead cancer cell; skip
+                                 corpses (status != 5) when counting or plotting macrophages. -->
+                            <duration index="1" fixed_duration="true">86400</duration>
+                        </phase_durations>
+                        <parameters>
+                            <unlysed_fluid_change_rate units="1/min">1.11667e-2</unlysed_fluid_change_rate>
+                            <lysed_fluid_change_rate units="1/min">8.33333e-4</lysed_fluid_change_rate>
+                            <cytoplasmic_biomass_change_rate units="1/min">5.33333e-5</cytoplasmic_biomass_change_rate>
+                            <nuclear_biomass_change_rate units="1/min">2.16667e-3</nuclear_biomass_change_rate>
+                            <calcification_rate units="1/min">0</calcification_rate>
+                            <relative_rupture_volume units="dimensionless">2.0</relative_rupture_volume>
+                        </parameters>
+                    </model>
+                </death>
+                <volume>
+                    <total units="micron^3">3000</total>
+                    <fluid_fraction units="dimensionless">0.75</fluid_fraction>
+                    <nuclear units="micron^3">540</nuclear>
+                    <fluid_change_rate units="1/min">0.05</fluid_change_rate>
+                    <cytoplasmic_biomass_change_rate units="1/min">0.0045</cytoplasmic_biomass_change_rate>
+                    <nuclear_biomass_change_rate units="1/min">0.0055</nuclear_biomass_change_rate>
+                    <calcified_fraction units="dimensionless">0</calcified_fraction>
+                    <calcification_rate units="1/min">0</calcification_rate>
+                    <relative_rupture_volume units="dimensionless">2.0</relative_rupture_volume>
+                </volume>
+                <mechanics>
+                    <cell_cell_adhesion_strength units="micron/min">1.0</cell_cell_adhesion_strength>
+                    <cell_cell_repulsion_strength units="micron/min">10.0</cell_cell_repulsion_strength>
+                    <relative_maximum_adhesion_distance units="dimensionless">1.25</relative_maximum_adhesion_distance>
+                    <cell_adhesion_affinities>
+                        <cell_adhesion_affinity name="cancer cell">1.0</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="macrophage">1.0</cell_adhesion_affinity>
+                    </cell_adhesion_affinities>
+                    <options>
+                        <set_relative_equilibrium_distance enabled="false" units="dimensionless">1.8</set_relative_equilibrium_distance>
+                        <set_absolute_equilibrium_distance enabled="false" units="micron">15.12</set_absolute_equilibrium_distance>
+                    </options>
+                    <attachment_elastic_constant units="1/min">0.01</attachment_elastic_constant>
+                    <attachment_rate units="1/min">0.0</attachment_rate>
+                    <detachment_rate units="1/min">0.0</detachment_rate>
+                    <maximum_number_of_attachments>12</maximum_number_of_attachments>
+                </mechanics>
+                <motility>
+                    <speed units="micron/min">0.5</speed>
+                    <persistence_time units="min">5</persistence_time>
+                    <migration_bias units="dimensionless">0.5</migration_bias>
+                    <options>
+                        <enabled>true</enabled>
+                        <use_2D>false</use_2D>
+                        <chemotaxis>
+                            <enabled>false</enabled>
+                            <substrate>oxygen</substrate>
+                            <direction>1</direction>
+                        </chemotaxis>
+                        <advanced_chemotaxis>
+                            <enabled>false</enabled>
+                            <normalize_each_gradient>false</normalize_each_gradient>
+                            <chemotactic_sensitivities>
+                                <chemotactic_sensitivity substrate="oxygen">0.0</chemotactic_sensitivity>
+                                <chemotactic_sensitivity substrate="csf1">0.0</chemotactic_sensitivity>
+                                <chemotactic_sensitivity substrate="damps">0.0</chemotactic_sensitivity>
+                                <chemotactic_sensitivity substrate="pro_tumoral">0.0</chemotactic_sensitivity>
+                                <chemotactic_sensitivity substrate="ecm">0.0</chemotactic_sensitivity>
+                                <chemotactic_sensitivity substrate="mmp">0.0</chemotactic_sensitivity>
+                            </chemotactic_sensitivities>
+                        </advanced_chemotaxis>
+                    </options>
+                </motility>
+                <secretion>
+                    <substrate name="oxygen">
+                        <secretion_rate units="1/min">0</secretion_rate>
+                        <secretion_target units="substrate density">38</secretion_target>
+                        <uptake_rate units="1/min">0</uptake_rate>
+                        <net_export_rate units="total substrate/min">0</net_export_rate>
+                    </substrate>
+                    <substrate name="csf1">
+                        <secretion_rate units="1/min">100</secretion_rate>
+                        <secretion_target units="substrate density">0</secretion_target>
+                        <uptake_rate units="1/min">0</uptake_rate>
+                        <net_export_rate units="total substrate/min">0</net_export_rate>
+                    </substrate>
+                    <substrate name="damps">
+                        <secretion_rate units="1/min">100</secretion_rate>
+                        <secretion_target units="substrate density">0</secretion_target>
+                        <uptake_rate units="1/min">0</uptake_rate>
+                        <net_export_rate units="total substrate/min">0</net_export_rate>
+                    </substrate>
+                    <substrate name="pro_tumoral">
+                        <secretion_rate units="1/min">100</secretion_rate>
+                        <secretion_target units="substrate density">0</secretion_target>
+                        <uptake_rate units="1/min">0</uptake_rate>
+                        <net_export_rate units="total substrate/min">0</net_export_rate>
+                    </substrate>
+                    <substrate name="ecm">
+                        <!-- secretion_rate/target/uptake_rate all 0 for every cell type:
+                             no cell secretes or directly consumes ecm. All degradation is
+                             indirect, via the mmp substrate below, applied at the voxel
+                             level by update_ecm_degradation() in cancer_immune_3D.cpp. -->
+                        <secretion_rate units="1/min">0</secretion_rate>
+                        <secretion_target units="substrate density">0</secretion_target>
+                        <uptake_rate units="1/min">0</uptake_rate>
+                        <net_export_rate units="total substrate/min">0</net_export_rate>
+                    </substrate>
+                    <substrate name="mmp">
+                        <!-- ZEROED (mass-EMT audit, follow-up): undifferentiated macrophages
+                             no longer secrete mmp at all — out of scope for this model. ECM
+                             remodeling is exclusively an activated-macrophage (M1/M2/TAM)
+                             phenomenon now; recruitment alone has zero effect on the matrix.
+                             Both secretion_rate AND secretion_target are set to 0, not just the
+                             target: BioFVM's secretion reaction is
+                             secretion_rate*(secretion_target - local_concentration), so a zero
+                             target with a nonzero rate would make M0 an ACTIVE SINK (pulling
+                             ambient mmp down toward 0 near every M0 cell) rather than truly
+                             inert — a different, unintended mechanism. Zeroing the rate too
+                             makes this cell type a genuine no-op for mmp, matching intent.
+                             This also further shrinks the domain-wide "ambient bleed" problem
+                             from the mass-EMT audit — M0 was one of its two contributors
+                             (diffusive spread off the TAM-rich rim being the other, still
+                             addressed by ecm_residual_floor below), and is now fully removed
+                             rather than merely reduced. -->
+                        <secretion_rate units="1/min">0</secretion_rate>
+                        <secretion_target units="substrate density">0</secretion_target>
+                        <uptake_rate units="1/min">0</uptake_rate>
+                        <net_export_rate units="total substrate/min">0</net_export_rate>
+                    </substrate>
+                </secretion>
+                <cell_interactions>
+                    <apoptotic_phagocytosis_rate units="1/min">0.0</apoptotic_phagocytosis_rate>
+                    <necrotic_phagocytosis_rate units="1/min">0.0</necrotic_phagocytosis_rate>
+                    <other_dead_phagocytosis_rate units="1/min">0.0</other_dead_phagocytosis_rate>
+                    <live_phagocytosis_rates>
+                        <phagocytosis_rate name="cancer cell" units="1/min">0.0</phagocytosis_rate>
+                        <phagocytosis_rate name="macrophage" units="1/min">0.0</phagocytosis_rate>
+                    </live_phagocytosis_rates>
+                    <attack_rates>
+                        <attack_rate name="cancer cell" units="1/min">0.0</attack_rate>
+                        <attack_rate name="macrophage" units="1/min">0.0</attack_rate>
+                    </attack_rates>
+                    <attack_damage_rate units="1/min">0.0</attack_damage_rate>
+                    <attack_duration units="min">0.0</attack_duration>
+                    <fusion_rates>
+                        <fusion_rate name="cancer cell" units="1/min">0.0</fusion_rate>
+                        <fusion_rate name="macrophage" units="1/min">0.0</fusion_rate>
+                    </fusion_rates>
+                </cell_interactions>
+                <cell_transformations>
+                    <transformation_rates>
+                        <transformation_rate name="cancer cell" units="1/min">0.0</transformation_rate>
+                        <transformation_rate name="macrophage" units="1/min">0.0</transformation_rate>
+                    </transformation_rates>
+                </cell_transformations>
+                <cell_integrity>
+                    <damage_rate units="1/min">0.0</damage_rate>
+                    <damage_repair_rate units="1/min">0.0</damage_repair_rate>
+                </cell_integrity>
+            </phenotype>
+            <custom_data>
+                <elastic_coefficient conserved="false" units="1/min" description="">0.01</elastic_coefficient>
+                <max_attachment_distance conserved="false" units="micron" description="">18.0</max_attachment_distance>
+                <min_attachment_distance conserved="false" units="micron" description="">14.0</min_attachment_distance>
+                <cyto_r conserved="false" units="dimensionless" description="">0.0</cyto_r>
+                <cyto_g conserved="false" units="dimensionless" description="">0.0</cyto_g>
+                <cyto_b conserved="false" units="dimensionless" description="">0.0</cyto_b>
+                <nuc_r conserved="false" units="dimensionless" description="">0.0</nuc_r>
+                <nuc_g conserved="false" units="dimensionless" description="">0.0</nuc_g>
+                <nuc_b conserved="false" units="dimensionless" description="">0.0</nuc_b>
+
+                <!-- m0 activation info -->
+                <m1_commit_score conserved="false" units="dimensionless" description="">0</m1_commit_score>
+                <m2_commit_score conserved="false" units="dimensionless" description="">0</m2_commit_score>
+
+                <!-- polarization info -->
+                <m1_polarization conserved="false" units="dimensionless" description="">0</m1_polarization>
+                <m2_polarization conserved="false" units="dimensionless" description="">0</m2_polarization>
+                <tam_polarization conserved="false" units="dimensionless" description="">0</tam_polarization>
+            </custom_data>
+            <initial_parameter_distributions enabled="false">
+            </initial_parameter_distributions>
+        </cell_definition>
+
+        <cell_definition name="activated macrophage" ID="2">
+            <phenotype>
+                <cycle code="5" name="live">
+                    <phase_transition_rates units="1/min">
+                        <rate start_index="0" end_index="0" fixed_duration="true">0.0</rate>
+                    </phase_transition_rates>
+                    <standard_asymmetric_division enabled="False">
+                        <asymmetric_division_probability name="cancer cell" units="dimensionless">0</asymmetric_division_probability>
+                        <asymmetric_division_probability name="macrophage" units="dimensionless">0</asymmetric_division_probability>
+                    </standard_asymmetric_division>
+                </cycle>
+                <death>
+                    <model code="100" name="apoptosis">
+                        <!-- Baseline macrophage turnover, the same everywhere: 1e-4 per min
+                             = mean lifetime 10000 min, about 7 days. PhysiCell rolls this
+                             itself every phenotype step. The corpse is removed after the
+                             516 min phase below. -->
+                        <death_rate units="1/min">1.0e-4</death_rate>
+                        <phase_durations units="min">
+                            <duration index="0" fixed_duration="true">516</duration>
+                        </phase_durations>
+                        <parameters>
+                            <unlysed_fluid_change_rate units="1/min">0.05</unlysed_fluid_change_rate>
+                            <lysed_fluid_change_rate units="1/min">0</lysed_fluid_change_rate>
+                            <cytoplasmic_biomass_change_rate units="1/min">1.66667e-02</cytoplasmic_biomass_change_rate>
+                            <nuclear_biomass_change_rate units="1/min">5.83333e-03</nuclear_biomass_change_rate>
+                            <calcification_rate units="1/min">0</calcification_rate>
+                            <relative_rupture_volume units="dimensionless">2.0</relative_rupture_volume>
+                        </parameters>
+                    </model>
+                    <model code="101" name="necrosis">
+                        <!-- MAXIMUM necrosis rate, reached only in fully dead tissue.
+                             macrophage_update_death_rates() in macrophage.cpp multiplies
+                             it by (1 - f_live)^2, f_live = live fraction of the cancer cells
+                             in the macrophage's own 30 micron mechanics voxel (1 when there
+                             are none). Result: about 0 outside the tumor and in the viable
+                             band, about 0.4 x max at the live/dead margin, 1 x max in the
+                             necrotic core, where baseline + max gives a mean lifetime of
+                             about 1260 min (0.9 day). Dead-tissue turnover is what stops the
+                             first cohort from being left behind as the necrotic front
+                             advances. -->
+                        <death_rate units="1/min">6.944e-4</death_rate>
+                        <phase_durations units="min">
+                            <duration index="0" fixed_duration="true">0</duration>
+                            <!-- Keep this equal to the cancer cell value. In PhysiCell the death
+                                 MODEL objects (and so their phase durations) are shared by every
+                                 cell definition; the last definition parsed wins for all of them.
+                                 Shortening it here also shortens it for dead cancer cells, which
+                                 then vanish and empty the necrotic core. A dead macrophage therefore
+                                 stays as a corpse for the same 60 days as a dead cancer cell; skip
+                                 corpses (status != 5) when counting or plotting macrophages. -->
+                            <duration index="1" fixed_duration="true">86400</duration>
+                        </phase_durations>
+                        <parameters>
+                            <unlysed_fluid_change_rate units="1/min">1.11667e-2</unlysed_fluid_change_rate>
+                            <lysed_fluid_change_rate units="1/min">8.33333e-4</lysed_fluid_change_rate>
+                            <cytoplasmic_biomass_change_rate units="1/min">5.33333e-5</cytoplasmic_biomass_change_rate>
+                            <nuclear_biomass_change_rate units="1/min">2.16667e-3</nuclear_biomass_change_rate>
+                            <calcification_rate units="1/min">0</calcification_rate>
+                            <relative_rupture_volume units="dimensionless">2.0</relative_rupture_volume>
+                        </parameters>
+                    </model>
+                </death>
+                <volume>
+                    <total units="micron^3">3000</total>
+                    <fluid_fraction units="dimensionless">0.75</fluid_fraction>
+                    <nuclear units="micron^3">540</nuclear>
+                    <fluid_change_rate units="1/min">0.05</fluid_change_rate>
+                    <cytoplasmic_biomass_change_rate units="1/min">0.0045</cytoplasmic_biomass_change_rate>
+                    <nuclear_biomass_change_rate units="1/min">0.0055</nuclear_biomass_change_rate>
+                    <calcified_fraction units="dimensionless">0</calcified_fraction>
+                    <calcification_rate units="1/min">0</calcification_rate>
+                    <relative_rupture_volume units="dimensionless">2.0</relative_rupture_volume>
+                </volume>
+                <mechanics>
+                    <cell_cell_adhesion_strength units="micron/min">1.0</cell_cell_adhesion_strength>
+                    <cell_cell_repulsion_strength units="micron/min">10.0</cell_cell_repulsion_strength>
+                    <relative_maximum_adhesion_distance units="dimensionless">1.25</relative_maximum_adhesion_distance>
+                    <cell_adhesion_affinities>
+                        <cell_adhesion_affinity name="cancer cell">1.0</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="macrophage">1.0</cell_adhesion_affinity>
+                    </cell_adhesion_affinities>
+                    <options>
+                        <set_relative_equilibrium_distance enabled="false" units="dimensionless">1.8</set_relative_equilibrium_distance>
+                        <set_absolute_equilibrium_distance enabled="false" units="micron">15.12</set_absolute_equilibrium_distance>
+                    </options>
+                    <attachment_elastic_constant units="1/min">0.01</attachment_elastic_constant>
+                    <attachment_rate units="1/min">0.0</attachment_rate>
+                    <detachment_rate units="1/min">0.0</detachment_rate>
+                    <maximum_number_of_attachments>12</maximum_number_of_attachments>
+                </mechanics>
+                <motility>
+                    <speed units="micron/min">0.5</speed>
+                    <persistence_time units="min">5</persistence_time>
+                    <migration_bias units="dimensionless">0.85</migration_bias>
+                    <options>
+                        <enabled>true</enabled>
+                        <use_2D>false</use_2D>
+                        <chemotaxis>
+                            <enabled>false</enabled>
+                            <substrate>oxygen</substrate>
+                            <direction>1</direction>
+                        </chemotaxis>
+                        <advanced_chemotaxis>
+                            <enabled>false</enabled>
+                            <normalize_each_gradient>false</normalize_each_gradient>
+                            <chemotactic_sensitivities>
+                                <chemotactic_sensitivity substrate="oxygen">0.0</chemotactic_sensitivity>
+                                <chemotactic_sensitivity substrate="csf1">0.0</chemotactic_sensitivity>
+                                <chemotactic_sensitivity substrate="damps">0.0</chemotactic_sensitivity>
+                                <chemotactic_sensitivity substrate="pro_tumoral">0.0</chemotactic_sensitivity>
+                                <chemotactic_sensitivity substrate="ecm">0.0</chemotactic_sensitivity>
+                                <chemotactic_sensitivity substrate="mmp">0.0</chemotactic_sensitivity>
+                            </chemotactic_sensitivities>
+                        </advanced_chemotaxis>
+                    </options>
+                </motility>
+                <secretion>
+                    <substrate name="oxygen">
+                        <secretion_rate units="1/min">0</secretion_rate>
+                        <secretion_target units="substrate density">38</secretion_target>
+                        <uptake_rate units="1/min">0</uptake_rate>
+                        <net_export_rate units="total substrate/min">0</net_export_rate>
+                    </substrate>
+                    <substrate name="csf1">
+                        <!-- settings-16: was secretion_rate 100 with target 0, i.e. uptake at
+                             100/min. Same mechanism (CSF1R-mediated clearance), written as
+                             uptake, at 10/min. At 100 the core TAM cluster drained CSF-1 to ~0
+                             (TAM median 0.2), below csf1_motility_threshold, so core TAMs had no
+                             CSF-1 cue at all. M0 uptake (m0 block) is unchanged. -->
+                        <secretion_rate units="1/min">0</secretion_rate>
+                        <secretion_target units="substrate density">0</secretion_target>
+                        <uptake_rate units="1/min">10</uptake_rate>
+                        <net_export_rate units="total substrate/min">0</net_export_rate>
+                    </substrate>
+                    <substrate name="damps">
+                        <secretion_rate units="1/min">100</secretion_rate>
+                        <secretion_target units="substrate density">0</secretion_target>
+                        <uptake_rate units="1/min">0</uptake_rate>
+                        <net_export_rate units="total substrate/min">0</net_export_rate>
+                    </substrate>
+                    <substrate name="pro_tumoral">
+                        <secretion_rate units="1/min">100</secretion_rate>
+                        <secretion_target units="substrate density">0</secretion_target>
+                        <uptake_rate units="1/min">0</uptake_rate>
+                        <net_export_rate units="total substrate/min">0</net_export_rate>
+                    </substrate>
+                    <substrate name="ecm">
+                        <!-- secretion_rate/target/uptake_rate all 0 for every cell type:
+                             no cell secretes or directly consumes ecm. All degradation is
+                             indirect, via the mmp substrate below, applied at the voxel
+                             level by update_ecm_degradation() in cancer_immune_3D.cpp. -->
+                        <secretion_rate units="1/min">0</secretion_rate>
+                        <secretion_target units="substrate density">0</secretion_target>
+                        <uptake_rate units="1/min">0</uptake_rate>
+                        <net_export_rate units="total substrate/min">0</net_export_rate>
+                    </substrate>
+                    <substrate name="mmp">
+                        <!-- dynamic secretion: secretion_rate fixed here; the effective target
+                             concentration is recomputed every phenotype step in
+                             macro_update_phenotype() as phenotype.secretion.saturation_densities[mmp_index],
+                             driven by m1/m2/tam polarization (TAM/M2-dominant -> high; M1-dominant -> low).
+                             secretion_target below is a placeholder, overwritten at runtime —
+                             identical pattern to this cell type's damps/pro_tumoral/csf1 blocks. -->
+                        <secretion_rate units="1/min">100</secretion_rate>
+                        <secretion_target units="substrate density">0</secretion_target>
+                        <uptake_rate units="1/min">0</uptake_rate>
+                        <net_export_rate units="total substrate/min">0</net_export_rate>
+                    </substrate>
+                </secretion>
+                <cell_interactions>
+                    <apoptotic_phagocytosis_rate units="1/min">0.0</apoptotic_phagocytosis_rate>
+                    <necrotic_phagocytosis_rate units="1/min">0.0</necrotic_phagocytosis_rate>
+                    <other_dead_phagocytosis_rate units="1/min">0.0</other_dead_phagocytosis_rate>
+                    <live_phagocytosis_rates>
+                        <phagocytosis_rate name="cancer cell" units="1/min">0.0</phagocytosis_rate>
+                        <phagocytosis_rate name="macrophage" units="1/min">0.0</phagocytosis_rate>
+                    </live_phagocytosis_rates>
+                    <attack_rates>
+                        <attack_rate name="cancer cell" units="1/min">0.0</attack_rate>
+                        <attack_rate name="macrophage" units="1/min">0.0</attack_rate>
+                    </attack_rates>
+                    <attack_damage_rate units="1/min">0.0</attack_damage_rate>
+                    <attack_duration units="min">0.0</attack_duration>
+                    <fusion_rates>
+                        <fusion_rate name="cancer cell" units="1/min">0.0</fusion_rate>
+                        <fusion_rate name="macrophage" units="1/min">0.0</fusion_rate>
+                    </fusion_rates>
+                </cell_interactions>
+                <cell_transformations>
+                    <transformation_rates>
+                        <transformation_rate name="cancer cell" units="1/min">0.0</transformation_rate>
+                        <transformation_rate name="macrophage" units="1/min">0.0</transformation_rate>
+                    </transformation_rates>
+                </cell_transformations>
+                <cell_integrity>
+                    <damage_rate units="1/min">0.0</damage_rate>
+                    <damage_repair_rate units="1/min">0.0</damage_repair_rate>
+                </cell_integrity>
+            </phenotype>
+            <custom_data>
+                <elastic_coefficient conserved="false" units="1/min" description="">0.01</elastic_coefficient>
+                <max_attachment_distance conserved="false" units="micron" description="">18.0</max_attachment_distance>
+                <min_attachment_distance conserved="false" units="micron" description="">14.0</min_attachment_distance>
+                <cyto_r conserved="false" units="dimensionless" description="">0.0</cyto_r>
+                <cyto_g conserved="false" units="dimensionless" description="">0.0</cyto_g>
+                <cyto_b conserved="false" units="dimensionless" description="">0.0</cyto_b>
+                <nuc_r conserved="false" units="dimensionless" description="">0.0</nuc_r>
+                <nuc_g conserved="false" units="dimensionless" description="">0.0</nuc_g>
+                <nuc_b conserved="false" units="dimensionless" description="">0.0</nuc_b>
+
+                <!-- m0 activation info (not applicable to activated macros) -->
+                <m1_commit_score conserved="false" units="dimensionless" description="">0</m1_commit_score>
+                <m2_commit_score conserved="false" units="dimensionless" description="">0</m2_commit_score>
+
+                <!-- polarization info -->
+                <m1_polarization conserved="false" units="dimensionless" description="">0</m1_polarization>
+                <m2_polarization conserved="false" units="dimensionless" description="">0</m2_polarization>
+                <tam_polarization conserved="false" units="dimensionless" description="">0</tam_polarization>
+            </custom_data>
+            <initial_parameter_distributions enabled="false">
+            </initial_parameter_distributions>
+        </cell_definition>
+    </cell_definitions>
+
+    <initial_conditions>
+        <cell_positions type="csv" enabled="false">
+            <folder>./config</folder>
+            <filename>test_cells.csv</filename>
+        </cell_positions>
+    </initial_conditions>
+
+    <user_parameters>
+        <!-- Multiplies the macrophage oxygen uptake_rate from the cell definitions. Both
+             macrophage definitions currently have oxygen uptake_rate 0, so this multiplier has
+             no effect today (0.1 x 0 = 0). To give macrophages an oxygen sink, set their
+             oxygen uptake_rate; this factor then scales it relative to that value. -->
+        <immune_o2_relative_uptake type="double" units="dimensionless" description="">1.0</immune_o2_relative_uptake>
+        <macro_intro_time type="double" units="dimensionless" description="">0</macro_intro_time>
+        <!-- <macro_intro_time type="double" units="dimensionless" description="">1440</macro_intro_time> -->
+      
+        <!-- not using currently
+        <immune_relative_adhesion type="double" units="dimensionless" description="">0</immune_relative_adhesion>
+        <immune_relative_repulsion type="double" units="dimensionless" description="">5</immune_relative_repulsion> -->
+
+        <!-- cancer secretion constants -->
+        <!-- <damps_update_time type="double" units="min" description="">60.0</damps_update_time> -->
+        <base_damps_secretion type="double" units="dimensionless" description="">150.0</base_damps_secretion>
+        <max_damps_secretion type="double" units="dimensionless" description="">25.0</max_damps_secretion>
+
+        <!-- pro-tumoral signal (TGF-b/IL-10/EGF) secretion by cancer cells
+             base: constitutive normoxic secretion — ensures M2 gradient from day 0
+             max:  additional secretion at full hypoxia (HIF-1a boost)
+             Both use the saturation_density pattern (same as DAMPS):
+               BioFVM net = XML_secretion_rate × (saturation_density - current) -->
+        <cancer_base_pro_tumoral_secretion type="double" units="dimensionless" description="">100.0</cancer_base_pro_tumoral_secretion>
+        <cancer_max_pro_tumoral_secretion type="double" units="dimensionless" description="">5000.0</cancer_max_pro_tumoral_secretion>
+
+        <!-- CSF-1 secretion by cancer cells
+             Constitutive base provides recruitment gradient for M0 from day 0.
+             Without this signal M0 macrophages have no chemotactic drive in days 0-3. -->
+        <cancer_base_csf1_secretion type="double" units="dimensionless" description="">100.0</cancer_base_csf1_secretion>
+        <cancer_max_csf1_secretion type="double" units="dimensionless" description="">500.0</cancer_max_csf1_secretion>
+
+        <!-- motility constants -->
+        <!-- <csf1_motility_threshold type="double" units="dimensionless" description="">0.0</csf1_motility_threshold> -->
+        <m0_csf1_motility_threshold type="double" units="dimensionless" description="">0.00001</m0_csf1_motility_threshold>
+        <m0_csf1_motility_saturation type="double" units="dimensionless" description="">1.0</m0_csf1_motility_saturation>
+        <csf1_motility_threshold type="double" units="dimensionless" description="">0.1</csf1_motility_threshold>
+        <csf1_motility_saturation type="double" units="dimensionless" description="">100.0</csf1_motility_saturation>
+        <m0_speed type="double" units="micron/min" description="">0.35</m0_speed>
+        <!-- M0 migration bias — scales with CSF-1 signal strength.
+             min_bias: exploratory random walk far from tumor (weak CSF-1)
+             max_bias: persistent directed migration close to tumor (strong CSF-1)
+             Without explicit bias assignment, the XML default (0.5) applies
+             uniformly, making far-away macrophages insufficiently directional. -->
+        <m0_migration_bias_min type="double" units="dimensionless" description="">0.3</m0_migration_bias_min>
+        <m0_migration_bias_max type="double" units="dimensionless" description="">0.85</m0_migration_bias_max>
+        <damps_motility_threshold type="double" units="dimensionless" description="">0.1</damps_motility_threshold>
+        <damps_motility_saturation type="double" units="dimensionless" description="">100.0</damps_motility_saturation>
+        <m1_speed type="double" units="micron/min" description="">0.175</m1_speed>
+        <m2_speed type="double" units="micron/min" description="">0.25</m2_speed>
+        <!-- tam_speed 0.01 -> 0.15 (settings-16). The necrotic front advanced
+             ~35 micron/day in the day-8.75 run (edge ~250 -> 553 micron). At
+             0.01 micron/min (14 micron/day even if always free and pointed
+             outward) a TAM cannot stay ahead of it and is overtaken. With 0.15
+             and the detachment rates below, estimated max outward drift is
+             ~60 micron/day (~1.7x the front). -->
+        <tam_speed type="double" units="micron/min" description="">0.15</tam_speed>
+
+        <!-- Motility-only cue weights (settings-16, read by the new direction
+             block in macro_motility). Previously the polarization weights
+             w_m2_csf1 / w_tam_csf1 / w_m2_pro_tumoral / w_tam_pro_tumoral were
+             reused as steering weights, so CSF-1 (weight 0) never steered M2/TAM.
+             Each gradient is now normalized to a unit vector first, so these
+             weights compare cues rather than raw gradient sizes (the raw
+             pro_tumoral gradient is ~10x the CSF-1 gradient).
+             pro_tumoral steering is set to 0: macrophages secrete most of it
+             (macro_max_pro_tumoral_secretion = 20000), so its gradient points
+             toward wherever macrophages already are, i.e. into the core
+             (predicted radial direction -0.12 to -0.44 at r=50-300 with your
+             settings). Even 0.25 re-introduces inward pull at r=50-150. -->
+        <m2_csf1_motility_weight type="double" units="dimensionless" description="">1.0</m2_csf1_motility_weight>
+        <tam_csf1_motility_weight type="double" units="dimensionless" description="">1.0</tam_csf1_motility_weight>
+        <m2_pro_tumoral_motility_weight type="double" units="dimensionless" description="">0.0</m2_pro_tumoral_motility_weight>
+        <tam_pro_tumoral_motility_weight type="double" units="dimensionless" description="">0.0</tam_pro_tumoral_motility_weight>
+
+        <!-- 2d behaviorial constants  
+        <m1_attachment_rate type="double" units="1/min" description="">0.02</m1_attachment_rate>
+        <m1_detachment_rate type="double" units="1/min" description="">0.005</m1_detachment_rate>
+        <m1_damp_threshold type="double" units="1/min" description="">0.25</m1_damp_threshold>
+        <m1_kill_rate type="double" units="1/min" description="">0.05</m1_kill_rate>
+
+        <m2_attachment_rate type="double" units="1/min" description="">0.025</m2_attachment_rate>
+        <m2_detachment_rate type="double" units="1/min" description="">0.0001</m2_detachment_rate>
+        
+        <tam_attachment_rate type="double" units="1/min" description="">0.05</tam_attachment_rate>
+        <tam_detachment_rate type="double" units="1/min" description="">0.00005</tam_detachment_rate> -->
+
+
+        <!-- 3d behaviorial constants (my guess/intuition) -->
+        <!-- <m1_attachment_rate type="double" units="1/min" description="">0.025</m1_attachment_rate>
+        <m1_detachment_rate type="double" units="1/min" description="">0.0005</m1_detachment_rate>
+        <m1_damp_threshold type="double" units="1/min" description="">0.2</m1_damp_threshold>
+        <m1_kill_rate type="double" units="1/min" description="">0.1</m1_kill_rate>
+
+        <m2_attachment_rate type="double" units="1/min" description="">0.05</m2_attachment_rate>
+        <m2_detachment_rate type="double" units="1/min" description="">0.001</m2_detachment_rate>
+
+        <tam_attachment_rate type="double" units="1/min" description="">0.1</tam_attachment_rate>
+        <tam_detachment_rate type="double" units="1/min" description="">0.0001</tam_detachment_rate> -->
+
+        <!-- 3d behaviorial constants (breast cancer cell lines *from papers*) -->
+        <m0_attachment_rate type="double" units="1/min" description="">0.01</m0_attachment_rate>
+        <m0_detachment_rate type="double" units="1/min" description="">0.001</m0_detachment_rate>
+
+        <m1_attachment_rate type="double" units="1/min" description="">0.025</m1_attachment_rate>
+        <m1_detachment_rate type="double" units="1/min" description="">0.001</m1_detachment_rate>
+        <!-- <m1_damp_threshold type="double" units="1/min" description="">0.2</m1_damp_threshold> NOT BEING USED -->
+        <m1_kill_rate type="double" units="1/min" description="">0.000347</m1_kill_rate>
+
+        <!-- m2/tam detachment 0.001 -> 0.005 (settings-16); attachment rates
+             unchanged. An attached macrophage is not motile and rides with its
+             partner, and macro_cell_rule() does not release a partner that has
+             died, so at 0.001 (mean ~17 h bound) M2/TAM get carried into the
+             core as the necrotic front passes. In the day-8.75 run only 25-33%
+             of M2 in the viable rim were motile. 0.005 (mean ~3.3 h bound)
+             raises the free fraction to ~67% (M2) / ~45% (TAM). -->
+        <m2_attachment_rate type="double" units="1/min" description="">0.1</m2_attachment_rate>
+        <m2_detachment_rate type="double" units="1/min" description="">0.005</m2_detachment_rate>
+
+        <tam_attachment_rate type="double" units="1/min" description="">0.25</tam_attachment_rate>
+        <tam_detachment_rate type="double" units="1/min" description="">0.005</tam_detachment_rate>
+
+        <!-- polarization constants -->
+        <m0_commit_threshold type="double" units="min" description="">0.5</m0_commit_threshold>
+        <m0_commit_margin type="double" units="min" description="">0.25</m0_commit_margin>
+
+        <m0_damps_threshold type="double" units="min" description="">100.0</m0_damps_threshold>
+        <m0_damps_saturation type="double" units="min" description="">320.0</m0_damps_saturation>
+        <m0_pro_tumoral_threshold type="double" units="min" description="">90.0</m0_pro_tumoral_threshold>
+        <m0_pro_tumoral_saturation type="double" units="min" description="">1000.0</m0_pro_tumoral_saturation>
+        <m0_csf1_threshold type="double" units="min" description="">1.0</m0_csf1_threshold>
+        <m0_csf1_saturation type="double" units="min" description="">400.0</m0_csf1_saturation>
+
+        <fus_m1_threshold type="double" units="min" description="">0.0</fus_m1_threshold>
+        <fus_m1_saturation type="double" units="min" description="">1.0</fus_m1_saturation>
+        <fus_max_polarization_step type="double" units="/1" description="">0.2</fus_max_polarization_step>
+
+        <w_m1_o2_intermediate type="double" units="min" description="">0.2</w_m1_o2_intermediate>
+        <w_m1_damps type="double" units="min" description="">0.8</w_m1_damps>
+        <w_m1_fus type="double" units="min" description="">1000.0</w_m1_fus>
+
+        <w_m2_hypoxia type="double" units="min" description="">0.3</w_m2_hypoxia>
+        <w_m2_pro_tumoral type="double" units="min" description="">0.7</w_m2_pro_tumoral>
+        <w_m2_csf1 type="double" units="min" description="">0.0</w_m2_csf1>
+
+        <w_tam_hypoxia type="double" units="min" description="">0.4</w_tam_hypoxia>
+        <w_tam_pro_tumoral type="double" units="min" description="">1.1</w_tam_pro_tumoral>
+        <w_tam_csf1 type="double" units="min" description="">0.0</w_tam_csf1>
+
+        <macro_max_damps_secretion type="double" units="dimensionless" description="">0.0</macro_max_damps_secretion>
+        <macro_max_pro_tumoral_secretion type="double" units="dimensionless" description="">20000.0</macro_max_pro_tumoral_secretion>
+
+        <m0_max_polarization_step type="double" units="dimensionless" description="">0.35</m0_max_polarization_step>
+        <polarization_lifetime type="double" units="min" description="">120.0</polarization_lifetime>
+        <max_polarization_step type="double" units="dimensionless" description="">0.05</max_polarization_step>
+        
+        <fus_treatment_time type="double" units="min" description="">100000.0</fus_treatment_time>
+
+        <!-- =================================================================
+             EMT / ECM PARAMETERS (this iteration)
+             ================================================================= -->
+
+        <!-- EMT commitment gate: emt_score >= emt_threshold => mesenchymal.
+             Binary gate for state-dependent switches (motility on/off, ECM
+             degradation on/off, immune-resistance on/off); continuous
+             emt_score still drives magnitude within the mesenchymal state.
+             RAISED 0.5 -> 0.6 -> 0.7 across three audits. One of two
+             independent levers on how many firings are needed to commit
+             (the other is emt_accumulation_step) — see the steady-state
+             derivation at emt_update_lifetime below for how this and the
+             rate constant combine. -->
+        <!-- <emt_threshold type="double" units="dimensionless" description="">1e6</emt_threshold> -->
+        <emt_threshold type="double" units="dimensionless" description="">1e6</emt_threshold>
+
+
+        <!-- =================================================================
+             EMT SELECTIVITY — emergent, not a pre-assigned role
+             =================================================================
+             An earlier pass added a hard, heritable "leader cell" eligibility
+             flag (~3% of founders, sampled once, only they could ever
+             accumulate emt_score) to force a bounded rare fraction. Removed:
+             it conflated "leader cell" (a physical role in collective
+             invasion) with "EMT-capable," and imposed a discrete pre-scripted
+             fate that nothing else in this model uses — polarization,
+             necrosis, and proliferation all emerge from continuous signal
+             integration and stochastic rates, not assigned roles.
+
+             The rate-based mechanism already here can produce the same
+             selectivity WITHOUT that: emt_score accumulation (below) competes
+             against MET reversion (emt_mesenchymal_lifetime), so a
+             continuously-exposed cell doesn't monotonically march toward
+             permanent commitment — it cycles, and settles into a STEADY-STATE
+             fraction of time spent mesenchymal:
+
+               fraction ≈ emt_mesenchymal_lifetime / (emt_mesenchymal_lifetime + T_commit)
+               T_commit ≈ n * emt_update_lifetime,
+               n = ln(1-emt_threshold) / ln(1 - emt_accumulation_step*drive)   [drive in [0,1]]
+
+             At emt_mesenchymal_lifetime=1440, emt_threshold=0.7,
+             emt_accumulation_step=0.05: even under sustained near-maximal
+             drive=0.6 (the worst case measured in a 12.5-day diagnostic run),
+             n~=40 firings are needed. At the OLD emt_update_lifetime=120,
+             that gives T_commit~=4740 min -> steady-state fraction 23% (too
+             high — this is what actually produced the mass-EMT failure).
+             Raised to 480 below: T_commit~=18970 min -> steady-state fraction
+             ~7%, comfortably "rare," entirely from the existing stochastic
+             machinery. IMPORTANT CAVEAT: this only looks rare in a snapshot
+             if the number of continuously-exposed cells is also small — 7%
+             of a genuine thin invasive rim (hundreds of cells) is a sparse
+             handful; 7% of a qualifying zone that has grown to cover most of
+             the tumor (which the oxygen-supply problems from earlier audits
+             directly cause) is still hundreds of cells. This lever and the
+             oxygen-supply fixes (cancer cell uptake_rate, boundary Dirichlet
+             value) are not independent — both are required. -->
+
+        <!-- EMT accumulation — stochastic transcriptional-bursting gate.
+             Mirrors macrophage polarization_lifetime pattern: fires with
+             probability dt/emt_update_lifetime, then steps emt_score by
+             emt_accumulation_step * drive * (1 - emt_score).
+             RAISED 120 -> 480 min: the primary selectivity lever now (see
+             derivation above) — pushes the steady-state equilibrium fraction
+             of time any continuously-exposed cell spends mesenchymal down to
+             ~7% even under worst-case sustained drive, without any
+             pre-assigned "who can undergo EMT" flag. -->
+        <emt_update_lifetime type="double" units="min" description="">600.0</emt_update_lifetime>
+        <emt_accumulation_step type="double" units="dimensionless" description="">0.1</emt_accumulation_step>
+
+        <!-- EMT drivers (additive, independent pathways):
+             w_emt_pro_tumoral: TGF-b/Smad2/3 -> Snail/ZEB1, hypoxia-independent, primary
+             w_emt_o2_hypoxic:  HIF-1a/2a/Snail axis, a single monotonic ramp
+               spanning the full hypoxic range (o2_hypoxic_threshold=15 down
+               to o2_hypoxic_saturation=4) — see o2_hypoxic_drive in
+               cancer_immune_3D.cpp.
+
+             Reworked from an earlier attempt (band-limited triangular gate
+             confined to 8-15 mmHg) that tried to spatially restrict WHERE
+             EMT could trigger at all — an invented, hard-coded constraint
+             rather than something emerging from the model's own mechanics.
+             Reworked to be more permissive instead: cells at any hypoxic O2
+             level can accumulate EMT drive, including deep, severely
+             hypoxic ones. If a cell commits to EMT somewhere it can't
+             actually move well or survive, that plays out through the
+             model's EXISTING mechanics — motility (cancer_motility(),
+             already O2-gradient-following with real speed/bias dynamics),
+             necrosis (already O2-gated), and MET reversion below — rather
+             than being pre-empted by a gate on the trigger itself. The
+             shorter emt_mesenchymal_lifetime below is the other half of
+             this: cells that don't make real progress cycle back to
+             epithelial (or die) faster instead of persisting indefinitely,
+             so the population doesn't accumulate a long-lived "stuck"
+             cohort even without restricting where they can start.
+
+             cancer_pro_tumoral_emt_saturation stays at 5000 (raised from the
+             original 800 in the prior pass) — pro_tumoral was measured
+             pegging near 1.0 across nearly the tumor's entire hypoxic bulk
+             at the old value; 5000 sits closer to where it actually maxes
+             out (~9997 at Day 22.6), keeping this term a genuinely gradual
+             function of depth rather than an early plateau. That's a
+             continuous recalibration of an existing term's sensitivity, not
+             a new gate, so it stays.
+
+             Weights restored to the original 0.7/0.3 split (pro_tumoral
+             primary, O2 a potentiator) now that the O2 term itself is wide-
+             ranging rather than narrowly gated. -->
+        <cancer_pro_tumoral_emt_saturation type="double" units="dimensionless" description="">5000.0</cancer_pro_tumoral_emt_saturation>
+        <w_emt_pro_tumoral type="double" units="dimensionless" description="">0.0</w_emt_pro_tumoral>
+        <w_emt_o2_hypoxic type="double" units="dimensionless" description="">0.0</w_emt_o2_hypoxic>
+
+        <!-- MET reversion: once mesenchymal, exponentially-distributed dwell
+             time (mean = emt_mesenchymal_lifetime) before reverting to
+             epithelial (emt_score resets to 0).
+             CUT 2880 -> 1440 min (2 days -> 1 day), paired with widening the
+             EMT trigger criteria above rather than restricting them. With
+             triggering now permissive (any hypoxic cell can accumulate
+             drive, including deep ones), this is the mechanism that keeps
+             that from producing a large population of permanently-stuck
+             mesenchymal cells: a cell starting near the core edge (~280
+             micron to the rim) has a real chance to cover that distance
+             within a 1-day window at cancer_mesenchymal_speed=0.4 micron/min
+             with persistent bias; a cell starting deep in the anoxic center
+             (~580 micron to the rim) generally does not, and reverts before
+             completing the trip rather than lingering indefinitely. That's
+             the natural-selection mechanism doing the filtering that the
+             earlier band-limited trigger tried to do artificially. -->
+        <emt_mesenchymal_lifetime type="double" units="min" description="">2880.0</emt_mesenchymal_lifetime>
+
+        <!-- Mesenchymal-state phenotype scaling -->
+        <cancer_base_adhesion_strength type="double" units="micron/min" description="">1.5</cancer_base_adhesion_strength>
+        <!-- emt_adhesion_reduction RAISED (floor) 0.2 -> 0.45: at the old
+             floor, a fully-committed cell retained only 20% of baseline
+             adhesion — enough to let a large mesenchymal fraction dissociate
+             the mass outright rather than invade collectively/at the rim.
+             0.45 keeps meaningful adhesion even at emt_score=1, consistent
+             with partial-EMT / collective-invasion biology (now understood
+             to be more common than complete single-cell EMT in most
+             carcinomas) and prevents wholesale tumor fragmentation. -->
+        <emt_adhesion_reduction type="double" units="dimensionless" description="">0.6</emt_adhesion_reduction>
+        <emt_proliferation_penalty type="double" units="dimensionless" description="">0.75</emt_proliferation_penalty>
+
+        <!-- =================================================================
+             CLONAL PROLIFERATION HETEROGENEITY
+             =================================================================
+             Each cancer cell is assigned a fixed proliferation_multiplier at
+             creation (setup_tissue), sampled uniformly from
+             [min, max] and inherited unchanged by all its descendants
+             (automatic custom_data copy-on-division — no drift/mutation).
+             Range 0.5-1.5 centered on 1.0 (mean-preserving: population-average
+             growth rate is unchanged from the prior calibration, only the
+             cell-to-cell spread is new) gives a 3x gap between the slowest
+             and fastest founding clone — enough for a fast lineage to
+             out-compete its neighbors and persist as a lasting bulge rather
+             than being smoothed out by mechanical relaxation, which a purely
+             independent per-division noise term (already present via the
+             stochastic "live" cycle model) cannot do. -->
+        <cancer_proliferation_multiplier_min type="double" units="dimensionless" description="">0.5</cancer_proliferation_multiplier_min>
+        <cancer_proliferation_multiplier_max type="double" units="dimensionless" description="">1.5</cancer_proliferation_multiplier_max>
+
+        <!-- =================================================================
+             CANCER-SPECIFIC O2 RESPONSE SHAPE + BASE RATES
+             =================================================================
+             Newly exposed as user_parameters (previously hardcoded, either as
+             PhysiCell's built-in Cell_Parameters fields set once on
+             cell_defaults in create_cell_types() — o2_hypoxic_threshold/
+             saturation, o2_necrosis_threshold/max, max_necrosis_rate,
+             o2_proliferation_threshold/saturation — or as the raw XML cycle/
+             death-model tags — cancer_base_proliferation_rate,
+             cancer_base_apoptosis_rate).
+
+             DELIBERATELY DUPLICATED, NOT SHARED: cell_defaults.parameters.*
+             is set in create_cell_types() BEFORE create_macrophage_cell_type()
+             runs, so macrophage cell types may inherit the same built-in
+             values. Rather than mutate that shared struct (which risks
+             silently changing macrophage behavior this file's authors never
+             intended to touch), update_cancer_phenotype() now reads these
+             separate, cancer_-prefixed parameters instead — cell_defaults.
+             parameters.* itself is left completely untouched, so whatever
+             macrophage.cpp does with it is unaffected regardless of what
+             values these take.
+
+             All defaults below match the values that were previously
+             hardcoded, so this refactor changes NOTHING about baseline
+             behavior by itself — only once these are swept away from their
+             defaults does simulated behavior change.
+
+             cancer_o2_hypoxic_threshold/saturation: hypoxia anchors driving
+               DAMPs/pro_tumoral/CSF-1 secretion AND the EMT hypoxic drive
+               term — NOT proliferation directly (see below for that).
+             cancer_o2_proliferation_threshold/peak/normoxic_o2/
+               normoxic_fraction: the parameters that ACTUALLY drive
+               proliferation rate vs. O2 — BIPHASIC (tent-shaped) as of
+               this pass, not a monotonic ramp: 0 at/below threshold,
+               rises to 1 AT peak, then falls to normoxic_fraction by
+               normoxic_o2 (clamped there beyond). Reconstructed from
+               Danza et al. 2012 (Mol Cancer Res 10:230-238, PMC3433043) —
+               LNCaP cells at 2% O2 (~15 mmHg) grew FASTER than cells at
+               21% O2 (~160 mmHg) over 120h; full derivation and the
+               biological argument for why this REQUIRES a non-monotonic
+               shape (not just flipping the old ramp's sign) is in the
+               comment block above this code in cancer_immune_3D.cpp —
+               read that before changing these defaults.
+             cancer_o2_necrosis_threshold/max, cancer_max_necrosis_rate:
+               drive necrosis rate vs. O2 (linear ramp, unchanged shape) —
+               directly controls necrotic_core_radius_um.
+             cancer_base_proliferation_rate: base cycle-entry rate (1/min),
+               multiplied by the O2/EMT/proliferation_multiplier factors
+               above to get the live rate. Supersedes the raw XML
+               <phase_transition_rates><rate> tag (now cosmetic — see the
+               NOTE next to it).
+             cancer_base_apoptosis_rate: baseline apoptosis rate (1/min) an
+               epithelial (or MET-reverted) cell is reset to each update.
+               Supersedes the raw XML <death_rate> tag (also now cosmetic). -->
+        <cancer_o2_hypoxic_threshold type="double" units="mmHg" description="">15.0</cancer_o2_hypoxic_threshold>
+        <cancer_o2_hypoxic_saturation type="double" units="mmHg" description="">4.0</cancer_o2_hypoxic_saturation>
+        <cancer_o2_proliferation_threshold type="double" units="mmHg" description="">5.0</cancer_o2_proliferation_threshold>
+        <cancer_o2_proliferation_peak type="double" units="mmHg" description="">15.0</cancer_o2_proliferation_peak>
+        <cancer_o2_proliferation_normoxic_o2 type="double" units="mmHg" description="">160.0</cancer_o2_proliferation_normoxic_o2>
+        <cancer_o2_proliferation_normoxic_fraction type="double" units="dimensionless" description="">0.75</cancer_o2_proliferation_normoxic_fraction>
+        <cancer_o2_necrosis_threshold type="double" units="mmHg" description="">5.0</cancer_o2_necrosis_threshold>
+        <cancer_o2_necrosis_max type="double" units="mmHg" description="">2.5</cancer_o2_necrosis_max>
+        <cancer_max_necrosis_rate type="double" units="1/min" description="">0.0027777778</cancer_max_necrosis_rate>
+        <cancer_base_proliferation_rate type="double" units="1/min" description="">1.8e-4</cancer_base_proliferation_rate>
+        <!-- cancer_base_proliferation_rate temporarily changed for surrogate data collecting -->
+        <cancer_base_apoptosis_rate type="double" units="1/min" description="">0.0</cancer_base_apoptosis_rate>
+
+        <!-- Cancer cell migration (mesenchymal state only).
+             cancer_mesenchymal_speed (0.4 micron/min = 24 micron/hr) is left
+             unchanged — it sits within the literature range for invasive
+             single-cell migration in 3D matrix and was not, by itself, the
+             problem; the issue was this speed compounding with a long dwell
+             time and near-complete adhesion loss (both fixed above) plus an
+             almost fully-persistent directional bias (fixed below). -->
+        <cancer_mesenchymal_speed type="double" units="micron/min" description="">0.0</cancer_mesenchymal_speed>
+        <cancer_ecm_speed_saturation type="double" units="dimensionless" description="">0.5</cancer_ecm_speed_saturation>
+        <cancer_o2_gradient_threshold type="double" units="dimensionless" description="">0.0001</cancer_o2_gradient_threshold>
+        <emt_min_migration_bias type="double" units="dimensionless" description="">0.3</emt_min_migration_bias>
+        <!-- emt_max_migration_bias CUT 0.9 -> 0.6: at 0.9, fully-committed
+             cells moved almost ballistically along the O2 gradient (away
+             from the mass) rather than a biased-but-still-largely-diffusive
+             walk. 0.6 keeps directed escape as the dominant behavior without
+             it being near-deterministic — works together with the shorter
+             dwell time above to bound net dispersal distance, not replace it. -->
+        <emt_max_migration_bias type="double" units="dimensionless" description="">0.9</emt_max_migration_bias>
+
+        <!-- =================================================================
+             MMP-MEDIATED ECM DEGRADATION (macrophage-only)
+             =================================================================
+             Cancer cells no longer touch the ecm substrate at all — no
+             homeostatic regeneration and no non-macrophage degradation
+             pathway exist in this iteration. All ecm loss is driven by the
+             local concentration of the mmp substrate, itself secreted
+             exclusively by macrophages (see macro_update_phenotype in
+             macrophage.cpp, and update_ecm_degradation in cancer_immune_3D.cpp).
+
+             SCALE REASSESSMENT (domain 1800^3 micron^3, dx=20 micron,
+             729,000 voxels; ~100k-cell tumor -> radius ~450 micron,
+             ~48,000 voxels, ~6.6% of domain):
+
+             mmp uses the same diffusion/decay as csf1 (D=100, decay=0.02)
+             -> length scale sqrt(D/decay) = 70.7 micron (3.5 voxel-widths).
+             Every dynamic-pattern substrate in this model (damps,
+             pro_tumoral, csf1, and now activated-macrophage mmp) uses
+             secretion_rate=100 (1/min). M0 no longer secretes mmp at all
+             (zeroed — see "m0" secretion block for rationale). Activated-
+             macrophage secretion_rate=100 is >> the diffusive exchange rate
+             between neighboring voxels (6*D/dx^2 = 1.5 /min) and >> mmp's own
+             decay_rate (0.02 /min). Consequence: an occupied activated-
+             macrophage voxel's local mmp concentration relaxes to essentially
+             its OWN secretion target almost independent of neighboring
+             voxels' occupancy — this holds for a single isolated macrophage,
+             not just a dense cluster, so the near-field concentration ladder
+             below is robust to exactly how many macrophages "macro_num"
+             represents.
+
+             Near-field mmp concentration by macrophage state (given
+             macro_max_mmp_secretion=1000 and the mmp_drive weights below):
+               M0 (undifferentiated)                                         :    0 (no longer secretes)
+               M1-dominant activated (drive floor = w_m1_mmp*1)              :  100
+               mixed M1/M2 (e.g. m1=.5,m2=.5)                                :  350
+               mature M2/TAM niche (drive clamps to 1.0)                     : 1000 (ceiling)
+             This ceiling of 1000 is realistically reachable: in a sustained
+             hypoxic + pro-tumoral niche, tam_polarization and m2_polarization
+             both climb toward ~0.7-0.9, and w_tam_mmp=1.0 alone nearly
+             saturates mmp_drive — so the calibration below is exercised in
+             the biologically-relevant case, not a hypothetical extreme.
+             macro_max_mmp_secretion is therefore left at 1000 — it already
+             matches this model's established secretion-ceiling scale
+             (macro_max_pro_tumoral_secretion=1000, cancer_max_csf1_secretion
+             =500) and anchors the Km/Vmax choice below.
+
+             NOTE (companion fix, not one of the 3 reassessed parameters,
+             but mathematically coupled to them): M0's static mmp
+             secretion_target was lowered from 100 to 30 in the "m0" cell
+             definition's <secretion> block below. At the old value (100)
+             it was numerically identical to a bare M1-dominant activated
+             macrophage's floor (100) and to the old Km=100 — meaning mere
+             macrophage recruitment, with zero polarization, already drove
+             degradation at 50% of Vmax (see math below). 30 restores the
+             intended ordering M0 < M1-floor < M2/TAM. -->
+
+        <!-- Dynamic mmp secretion by activated macrophages (macro_update_phenotype).
+             mmp_drive = w_m1_mmp*m1 + w_m2_mmp*m2 + w_tam_mmp*tam, clamped to [0,1],
+             then phenotype.secretion.saturation_densities[mmp_index] = macro_max_mmp_secretion * mmp_drive.
+             Weighted toward M2/TAM: these are the physiologically dominant MMP2/MMP9
+             secretors that drive matrix remodeling and invasion corridors ahead of the
+             invasive front; M1 (classically activated, anti-tumor) contributes only a
+             small residual amount. M0 (undifferentiated) macrophages secrete a separate,
+             much smaller constitutive baseline set directly in the XML secretion block
+             for the "m0" cell definition (not scaled here). -->
+        <macro_max_mmp_secretion type="double" units="dimensionless" description="">1000.0</macro_max_mmp_secretion>
+        <w_m1_mmp type="double" units="dimensionless" description="">0.1</w_m1_mmp>
+        <w_m2_mmp type="double" units="dimensionless" description="">0.6</w_m2_mmp>
+        <w_tam_mmp type="double" units="dimensionless" description="">1.0</w_tam_mmp>
+
+        <!-- Voxel-level MMP -> ECM degradation kinetics (update_ecm_degradation, main.cpp).
+             Saturating (Michaelis-Menten-style) rate constant, then first-order decay
+             of local ecm at that rate:
+               degradation_rate(voxel) = mmp_ecm_degradation_rate * mmp_local / (mmp_local + mmp_ecm_degradation_saturation)
+               ecm_local -= degradation_rate * ecm_local * dt
+
+             Km = mmp_ecm_degradation_saturation = 300 (was 100): chosen so the
+             near-field concentration ladder above (30/100/350/1000) spreads across
+             a meaningfully sub-to-near-saturating range of f(mmp)=mmp/(mmp+Km)
+             rather than clustering every macrophage state near the same value:
+               f(30)=0.091   f(100)=0.250   f(350)=0.538   f(1000)=0.769
+             an ~8.5x spread in degradation rate between a bare-recruited macrophage
+             and a mature TAM niche. At the OLD combination (Km=100, M0 target=100)
+             a bare-recruited M0 and a purely M1-dominant activated macrophage both
+             sat at mmp=100=Km, i.e. f=0.500 for both — identical to each other and
+             already half of Vmax with zero polarization required. That was the core
+             miscalibration this reassessment corrects.
+
+             Vmax = mmp_ecm_degradation_rate = 0.006 (was 0.02): chosen so a
+             mature TAM niche (f=0.769) fully clears local ecm (5x time-constant)
+             in ~1080 min (~18 hr) — inside a single mesenchymal cell's invasive
+             window (emt_mesenchymal_lifetime=4320 min=3 days) and well inside
+             max_time (43200 min=30 days), so TAM-paved corridors are clearly
+             visible in SVG snapshots (60-min interval) without being an
+             instantaneous single-step wipe (fractional ecm loss per diffusion
+             step, dt=0.01 min, is Vmax*f*dt <= 0.006*0.769*0.01 = 4.6e-5,
+             i.e. numerically gentle/stable). Resulting full-clearance time by
+             macrophage state, for context:
+               M0 only (undifferentiated) : never — mmp=0 near a pure-M0
+                                             region, so degradation_rate=0;
+                                             ecm simply never degrades there
+               M1-dominant activated      : ~3,330 min (~2.3 days)
+               mixed M1/M2                : ~1,550 min (~1.1 days)
+               mature M2/TAM niche        : ~1,080 min (~18 hours)
+             i.e. bare macrophage infiltration doesn't touch ecm at all now —
+             TAM/M2 commitment is what actually opens invasion corridors, on a
+             timescale visibly faster than the immune-kill rate (m1_kill_rate=
+             0.000065/min -> ~10.7 day mean kill time) it must outrun to matter.
+
+             CORRECTION (mass-EMT audit, Day 12.5 diagnostic data): "barely
+             dents ecm within the run" above assumed a run length comparable
+             to the ~6.4-day M0-baseline clearance time. Voxel data from an
+             actual 12.5-day (18000 min) run showed ecm reduced to ~1e-4 to
+             1e-23 essentially EVERYWHERE in the domain, including at the
+             domain boundary, far from any tumor activity — first-order decay
+             toward zero, given enough time, eventually clears at ANY nonzero
+             rate, including the weak background tier; 12.5 days is enough.
+             mmp itself was also found well above its intended M0-local
+             baseline (~30) even in quiet regions (~40-80), from diffusive
+             bleed out of the TAM-rich rim (70.7 micron decay length) — so
+             this is a real, compounding effect, not purely a floor-less-decay
+             artifact. Two changes below address both contributors: -->
+        <mmp_ecm_degradation_rate type="double" units="1/min" description="">0.006</mmp_ecm_degradation_rate>
+        <mmp_ecm_degradation_saturation type="double" units="dimensionless" description="">300.0</mmp_ecm_degradation_saturation>
+
+        <!-- Residual ECM floor — NOT regeneration. update_ecm_degradation()
+             still only ever removes ecm (no term pulls it back up once
+             degraded, no "healing"); this just clamps the decay's asymptote
+             to a small positive value instead of true zero, representing an
+             MMP-resistant structural residue (e.g. certain crosslinked
+             collagen fractions genuinely do resist proteolysis) rather than
+             active repair. Without a floor, first-order decay toward zero
+             eventually clears ANY voxel given enough time at ANY nonzero
+             rate. With M0's mmp secretion now zeroed, the remaining "weak
+             background tier" is purely diffusive bleed off the TAM-rich rim
+             (not a constitutive source) — still nonzero at long range, so
+             this floor still matters over long runs. With it, the fast
+             TAM-tier channel (~18 hr time-constant) still carves a real
+             corridor down to near-floor levels quickly, while diffuse,
+             distant tissue asymptotes well above the floor and stays there —
+             genuine spatial differentiation between "actively invaded" and
+             "quiet" tissue regardless of run length. -->
+        <ecm_residual_floor type="double" units="dimensionless" description="">0.05</ecm_residual_floor>
+
+        <!-- boolean. 1 = macrophages are embedded in the spheroid at t = 0 (co-spheroid).
+             0 = tumor alone at t = 0; the init_macro_count macrophages are then placed on a
+             shell 30 to 230 micron outside the tumor at macro_intro_time
+             (introduce_macros_concentric), i.e. they start on the periphery. Continuous
+             recruitment (macro_recruitment_*) starts one interval after macro_intro_time in
+             both cases. -->
+        <macro_embeded_spheroid type="int" units="dimensionless" description="">1</macro_embeded_spheroid>
+        
+        <init_cancer_count type="int" units="dimensionless" description="">1000</init_cancer_count>
+        <init_macro_count type="int" units="dimensionless" description="">100</init_macro_count>
+
+        <!-- MACROPHAGE RECRUITMENT after macro_intro_time (main.cpp calls
+             recruit_macrophages() in macrophage.cpp). Stand-in for monocyte influx.
+             Every macro_recruitment_interval minutes, expected count =
+             macro_recruitment_rate x (live cancer cells) x interval of new M0 cells, on a
+             sphere macro_recruitment_offset micron outside the live tumor edge (99th
+             percentile of live cancer cell distance from the live centroid), redrawn if
+             outside the domain. Together with the macrophage death rates in the cell
+             definitions it keeps the cohort turning over. Steady-state macrophage count is
+             roughly rate x live cancer cells x mean residence time of a recruit (about 5000
+             min in the front-tracking projection), so 5e-6 gives about 2.5 percent of the
+             live tumor cell count. Scale the rate to the macrophage fraction you want.
+             Set the rate to 0 to switch recruitment off. -->
+        <macro_recruitment_rate type="double" units="1/min" description="">2.5e-5</macro_recruitment_rate>
+        <macro_recruitment_interval type="double" units="min" description="">60.0</macro_recruitment_interval>
+        <macro_recruitment_offset type="double" units="micron" description="">30.0</macro_recruitment_offset>
+
+    </user_parameters>
+</PhysiCell_settings>

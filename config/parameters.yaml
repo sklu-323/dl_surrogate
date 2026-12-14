@@ -1,0 +1,116 @@
+# =============================================================================
+# DL surrogate project: swept-parameter specification
+# =============================================================================
+# Same schema as the Morris pipelines (include / baseline / bounds / scale /
+# group / note, plus optional xpath) so 02_make_run_configs.py is unchanged in
+# how it reads this. None of the six parameters below needs an xpath -- all are
+# plain <user_parameters> entries.
+#
+# This is NOT a sensitivity analysis. The design is a Latin hypercube over
+# these six, plus a replicate set at a subset of test points, generating
+# training data for a neural surrogate. See README.md.
+#
+# WHY THESE SIX, AND NOT OTHERS: every exclusion below came out of reading
+# cancer_immune_3D.cpp / macrophage.cpp / PhysiCell_settings-13.xml directly.
+# The findings are recorded here because they are the justification that goes
+# in the proposal, and because re-deriving them later would be expensive.
+#
+#   PRO-TUMORAL IS PEGGED. m2_pro_tumoral = (pro_tumoral - 90)/(1000 - 90),
+#   clamped [0,1], but macro_max_pro_tumoral_secretion = 20000. Anywhere a
+#   polarized macrophage sits, pro_tumoral runs ~20x past saturation, so
+#   m2_pro_tumoral is nailed at exactly 1.0. Consequence: sweeping
+#   cancer_max_pro_tumoral_secretion or macro_max_pro_tumoral_secretion does
+#   essentially nothing -- the clamp absorbs it. This is why
+#   m0_pro_tumoral_saturation (which moves where the clamp bites) is swept
+#   instead of either secretion rate.
+#
+#   TAM IS PEGGED TOO. tam_signal = 0.4*o2_severe + 1.1*m2_pro_tumoral is
+#   ~1.1+ wherever M2 dominates, and tam_polarization is clamped [0,1] with no
+#   decay term anywhere in macro_update_phenotype(). It saturates and ratchets.
+#   w_tam_pro_tumoral is therefore only informative DOWNWARD from 1.1, which
+#   is why its range is asymmetric.
+#
+#   THE M1 ARM IS STRUCTURALLY WEAK. base_damps_secretion = 150,
+#   max_damps_secretion = 25 (the hypoxia boost is SMALLER than the baseline),
+#   macro_max_damps_secretion = 0 (macrophages contribute no DAMPs at all). So
+#   damps lives in ~[150, 175] and m1_damps = (damps-100)/220 is ~0.23-0.34,
+#   never approaching 1, while M2 drive sits at 0.7 + 0.3*o2_severe. The model
+#   is ~2-4:1 M2-biased by construction, and raising w_m1_damps cannot fix it
+#   because the cap is in the secretion/threshold calibration, not the weight.
+#
+#   DEGENERATE PAIRS -- at most one of each may be swept:
+#     max_polarization_step / polarization_lifetime -- the update fires at rate
+#       dt/lifetime and applies 2*step*(target-p)*(1-p), so only the ratio sets
+#       the timescale.
+#     m0_commit_threshold / m0_commit_margin -- m1_commit + m2_commit -> 1
+#       asymptotically, so m1-m2 > 0.25 is equivalent to m1 > 0.625; the margin
+#       binds once commit scores equilibrate.
+#     all w_m1_* / w_m2_* jointly -- targets are normalized
+#       (m1_signal/(m1_signal+m2_signal)), so scaling all of them is a no-op.
+#
+#   DEAD PARAMETERS: w_m2_csf1 = 0 and w_tam_csf1 = 0, so m0_csf1_threshold
+#   and m0_csf1_saturation are multiplied by zero in the polarization path.
+#   They affect motility only.
+#
+#   ECM / MMP ARE INERT with EMT off. cancer_motility() returns before
+#   ecm_index is resolved, and nothing else reads the ecm field, so all
+#   MMP/ECM kinetics are excluded. ecm is still carried as a predicted
+#   OUTPUT channel (it integrates local TAM history), just not swept.
+# =============================================================================
+
+# -----------------------------------------------------------------------
+# GROUP: cancer intrinsic -- sets tumor geometry
+# -----------------------------------------------------------------------
+cancer_base_proliferation_rate:
+  include: true
+  baseline: 1.9e-4
+  bounds: [1.2e-4, 2.7e-4]
+  scale: log
+  group: cancer_intrinsic
+  note: "Base cycle-entry rate (1/min), multiplied by the biphasic O2 multiplier and the per-cell proliferation_multiplier. The master spatial scale-setter: it determines tumor radius at a given time, hence hypoxic core depth and annulus position. Baseline is the Danza-et-al-derived value from the cancer-only pipeline (frozen there, swept here). Range is roughly x0.5 to x2. UPPER BOUND IS THE BOUNDARY-CRASH RISK: verify at this corner that the tumor stays clear of the 400 um wall."
+
+cancer_max_necrosis_rate:
+  include: true
+  baseline: 0.0027777778
+  bounds: [0.0007, 0.011]
+  scale: log
+  group: cancer_intrinsic
+  note: "Necrosis rate (1/min) once fully saturated below cancer_o2_necrosis_max. Baseline = 1/(6*60), a ~6h time constant; range spans roughly 24h to 1.5h. Controls necrotic core formation rate, hence the core/viable boundary AND the DAMPs source term (DAMPs secretion is hypoxia-driven, and necrotic tissue also raises local macrophage death via macrophage_local_live_fraction). Acts in a different spatial zone from proliferation, so the two are not degenerate despite both affecting net size."
+
+# -----------------------------------------------------------------------
+# GROUP: immune abundance and effector strength
+# -----------------------------------------------------------------------
+macro_recruitment_rate:
+  include: true
+  baseline: 0.000025
+  bounds: [0.000005, 0.000125]
+  scale: log
+  group: immune
+  note: "Enters recruit_macrophages() as carry += rate * n_live_cancer * interval, with new M0 placed on a shell macro_recruitment_offset um outside the 99th-percentile live tumor edge. The single biggest lever on macrophage abundance. Range x0.2 to x5; the upper end is capped deliberately -- at x10 the agent count can run away, and recruitment scales with live cancer count so it compounds with high proliferation."
+
+m1_kill_rate:
+  include: true
+  baseline: 0.000347
+  bounds: [0.000035, 0.0035]
+  scale: log
+  group: immune
+  note: "Applied in macro_cell_rule() as kill_rate = m1_polarization * m1_kill_rate against an attached live cancer cell. The only anti-tumor effector mechanism in the model, and the only term that couples the macrophage field back onto the cancer field. Spatially localized to the rim/necrotic boundary where M1 cells attach. Also the sole source of apoptotic (as opposed to necrotic) cancer cells, since cancer_base_apoptosis_rate = 0 -- which makes the apoptotic-density channel a clean readout of immune pressure. Range x0.1 to x10."
+
+# -----------------------------------------------------------------------
+# GROUP: polarization -- M1/M2 balance and TAM entrenchment
+# -----------------------------------------------------------------------
+m0_pro_tumoral_saturation:
+  include: true
+  baseline: 1000.0
+  bounds: [1000.0, 30000.0]
+  scale: log
+  group: polarization
+  note: "THE M1/M2 balance lever, and the reason it is this parameter rather than a weight or a secretion rate: it is the denominator in m2_pro_tumoral = (pro_tumoral - m0_pro_tumoral_threshold)/(m0_pro_tumoral_saturation - m0_pro_tumoral_threshold). At the baseline 1000 against a secretion target of 20000, the signal is pegged at 1.0 everywhere macrophages are, so the M2 drive is a flat plateau. Raising it un-pegs the signal and turns that plateau into a graded radial field -- which is what produces qualitatively different spatial outcomes rather than just rescaled ones. Biologically this is the macrophage's EC50 for TGF-b/IL-10 sensing (receptor sensitivity), not an arbitrary calibration constant. Range is one-sided upward because the baseline is already at the pegged end. NOTE: this symbol is also read in macro_motility() as pro_tumoral_sat, but both pro_tumoral steering weights are 0, so it acts purely through polarization."
+
+m0_damps_saturation:
+  include: true
+  baseline: 320.0
+  bounds: [160.0, 500.0]
+  scale: log
+  group: polarization
+  note: ""
